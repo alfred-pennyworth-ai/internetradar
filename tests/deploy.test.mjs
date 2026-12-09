@@ -156,6 +156,11 @@ test('widget tab opening, keyboard mode and status lifecycle', async () => {
   body.children.push(target); target.closest = () => null;
   listeners.click({target,clientX:1,clientY:1,preventDefault(){},stopPropagation(){}});
   send(); assert.ok(dialog().querySelector('.feedback-fallback').href.length < 7000);
+  target.innerText = 'Where does your\ninternet   go?';
+  listeners.click({target,clientX:1,clientY:1,preventDefault(){},stopPropagation(){}});
+  assert.equal(dialog().children[1].textContent, 'Where does your internet go?');
+  send();
+  assert.ok(new URL(dialog().querySelector('.feedback-fallback').href).searchParams.get('body').includes('- text: Where does your internet go?'));
   listeners.keydown({key:'Escape'}); button.onclick({detail:1});
   button.onclick({detail:0});
   listeners.click({target,clientX:1,clientY:1,preventDefault(){},stopPropagation(){}});
@@ -168,6 +173,10 @@ test('widget tab opening, keyboard mode and status lifecycle', async () => {
   sandbox.window.open = () => { throw Error('Popup failed'); };
   assert.doesNotThrow(send);
   assert.match(dialog().children.at(-1).textContent,/Popup failed/);
+  sandbox.window.open = () => null;
+  assert.doesNotThrow(send);
+  assert.equal(dialog().children.find(el => el.attrs.role === 'status').textContent, '');
+  assert.ok(dialog().querySelector('.feedback-fallback'));
   listeners.keydown({key:'Escape'});
   sandbox.location.pathname = '😀'.repeat(300);
   button.onclick({detail:0});
@@ -176,12 +185,11 @@ test('widget tab opening, keyboard mode and status lifecycle', async () => {
   assert.doesNotThrow(() => vm.runInNewContext(source,{document:{currentScript:null}}));
 });
 
-
 test('feedback shrinks snippets before context and trims only the necessary note prefix', async () => {
   const sandbox = {module:{exports:{}}};
   vm.runInNewContext(await readFile('assets/feedback.js','utf8'), sandbox);
   const {issueURL} = sandbox.module.exports;
-  const context = {path:'/about.html', selector:'#important', URL:'https://example.org/about.html', title:'Page title', text:'界'.repeat(300)};
+  const context = {path:'/about.html', selector:'#important', URL:'https://example.org/about.html', title:'Page title', text:'😀'.repeat(300)};
   const raw = issueURL('owner/repo',context,'a'.repeat(5500));
   const url = new URL(raw), body = url.searchParams.get('body');
   assert.ok(raw.length < 7000);
@@ -202,7 +210,6 @@ test('feedback shrinks snippets before context and trims only the necessary note
   assert.throws(() => issueURL('owner/repo',oversized,'note'), /exceeds limit/);
 });
 
-
 test('workflow sanity checks reject each invalid build and normalize canonical URLs', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'radar-sanity-'));
   t.after(() => rm(dir, {recursive:true, force:true}));
@@ -210,6 +217,7 @@ test('workflow sanity checks reject each invalid build and normalize canonical U
   const workflow = await readFile('.github/workflows/deploy.yml','utf8');
   assert.ok(!workflow.includes('shopt -s nullglob'));
   assert.equal(workflow.match(/node --test tests\//g).length, 2);
+  assert.ok(workflow.indexOf('          canonical=') >= 0);
   const checks = workflow.slice(workflow.indexOf('          canonical='), workflow.indexOf('      - uses: actions/configure-pages'));
   const prod = '<link rel="canonical" href="https://example.org/prod/" />';
   const preview = '<meta name="robots" content="noindex" />';
@@ -219,5 +227,32 @@ test('workflow sanity checks reject each invalid build and normalize canonical U
     await writeFile(join(dir,'_site/index.html'), staging);
     if (valid) assert.doesNotThrow(run);
     else assert.throws(run);
+  }
+});
+
+
+test('feedback never drops a nonempty note or emits a bare truncation marker', async () => {
+  const sandbox = {module:{exports:{}}};
+  vm.runInNewContext(await readFile('assets/feedback.js','utf8'), sandbox);
+  const {issueURL} = sandbox.module.exports;
+  // Unknown context keys survive the normal drop sequence and exhaust the budget.
+  const context = {path:'/', selector:'body', text:'😀'.repeat(300)};
+  for (let i = 0; i < 22; i++) context['extra' + i] = 'x'.repeat(300);
+  const note = 'My feedback '.repeat(100);
+  const raw = issueURL('owner/repo', context, note);
+  const body = new URL(raw).searchParams.get('body');
+  assert.ok(raw.length < 7000);
+  assert.equal(body.split('\n\n')[0], Array.from(note.trim()).slice(0, 200).join(''));
+  assert.ok(body.includes('- path: /\n- selector: body'));
+  assert.ok(!body.includes('- extra'));
+  assert.ok(!body.includes('- text:'));
+  // Sweep the narrow budget boundary, including cases where one character plus
+  // the marker cannot fit. Every result must retain actual note content.
+  delete context.extra21;
+  for (let n = 0; n < 300; n++) {
+    const raw = issueURL('owner/repo', {...context, tail:'x'.repeat(n)}, note);
+    const body = new URL(raw).searchParams.get('body');
+    assert.ok(body.startsWith('M'));
+    assert.ok(!body.includes('- text: …\n'));
   }
 });

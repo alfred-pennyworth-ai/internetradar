@@ -18,17 +18,17 @@
   function issueURL(repo, context, comment) {
     const limitFor = key => key === 'URL' || key === 'user agent' ? 500 : 300;
     context = Object.fromEntries(Object.entries(context).map(([key, value]) => [key, cut(value, limitFor(key))]));
-    let note = comment.trim(), snippet = cut(context.text || '', 300);
+    let note = comment.trim(), snippet = context.text || '';
     function build() {
       const title = `[feedback] ${context.path}: ${cut(note, 60)}`.replace(/\s+/g, ' ');
-      const body = `${note}\n\n## Context\n` + Object.entries({...context, text: snippet}).map(([k,v]) => `- ${k}: ${v}`).join('\n') + '\n\nScreenshot: paste one here if helpful';
+      const body = `${note}\n\n## Context\n` + Object.entries({...context, ...(snippet === undefined ? {} : {text: snippet})}).map(([k,v]) => `- ${k}: ${v}`).join('\n') + '\n\nScreenshot: paste one here if helpful';
       return `https://github.com/${repo}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
     }
     let url = build();
     // Keep the longest code-point prefix that fits, including its cut marker.
     function shrink(value, marker, assign) {
       const points = Array.from(value);
-      let low = 0, high = points.length - 1, best = '';
+      let low = 1, high = Math.min(7000, points.length - 1), best = '';
       while (low <= high) {
         const mid = Math.floor((low + high) / 2);
         const candidate = points.slice(0, mid).join('') + marker;
@@ -44,7 +44,13 @@
       delete context[key]; url = build();
     }
     if (url.length >= 7000) shrink(note, ' …(truncated)', value => { note = value; });
-    if (url.length >= 7000) throw new RangeError('Feedback URL exceeds limit');
+    if (comment.trim() && !note) {
+      // Preserve useful feedback even when a marked prefix cannot fit.
+      context = {path: context.path, selector: context.selector};
+      snippet = undefined; note = cut(comment.trim(), 200);
+      url = build();
+    }
+    if (url.length >= 7000 || (comment.trim() && !note)) throw new RangeError('Feedback URL exceeds limit');
     return url;
   }
   if (typeof module === 'object') module.exports = {selectorFor, issueURL};
@@ -69,7 +75,7 @@
     popover.remove(); popover = null;
     if (exitWholePage && wholePageSession) mode(false);
     wholePageSession = false;
-    button.focus();
+    if (exitWholePage) button.focus();
   }
   function mode(value) {
     active = value; document.body.classList.toggle('feedback-mode', active);
@@ -80,7 +86,7 @@
     const rect = el.getBoundingClientRect();
     const context = {
       path: location.pathname, URL: location.href, title: document.title,
-      selector: wholePage ? 'body' : selectorFor(el), text: wholePage ? '' : cut((el.textContent || '').trim(), 300),
+      selector: wholePage ? 'body' : selectorFor(el), text: wholePage ? '' : cut((el.innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim(), 300),
       viewport: `${innerWidth}x${innerHeight}`, position: `${x},${y}`,
       rel_x: rect.width ? ((x - rect.left) / rect.width).toFixed(2) : '0.00',
       rel_y: rect.height ? ((y - rect.top) / rect.height).toFixed(2) : '0.00',
@@ -96,11 +102,12 @@
     textarea.setAttribute('aria-label', 'Feedback comment'); textarea.autofocus = true;
     const meta = document.createElement('small'); meta.textContent = `${context.path} · ${context.selector}`;
     const actions = document.createElement('div'); actions.className = 'feedback-actions';
-    const cancel = document.createElement('button'); cancel.textContent = 'Cancel'; cancel.onclick = close;
+    const cancel = document.createElement('button'); cancel.textContent = 'Cancel'; cancel.onclick = () => close();
     const submit = document.createElement('button'); submit.textContent = 'Open GitHub issue'; submit.className = 'feedback-primary';
     const link = document.createElement('a'); link.textContent = 'See open feedback ↗';
     link.href = `https://github.com/${repo}/issues?q=${encodeURIComponent('is:issue is:open in:title "[feedback]"')}`; link.target = '_blank'; link.rel = 'noopener';
     function send() {
+      errorStatus.textContent = '';
       try {
         if (!textarea.value.trim()) { textarea.focus(); return; }
         const url = issueURL(repo, context, textarea.value);
