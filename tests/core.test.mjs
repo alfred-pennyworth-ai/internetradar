@@ -118,7 +118,7 @@ test("all local HTML assets and links stay relative", async () => {
       if (!/^https?:/.test(url)) assert.ok(!url.includes(".."));
     }
   }
-  for (const file of await readdir("assets")) {
+  for (const file of (await readdir("assets", {recursive: true})).filter(name => /\.(m?js|css)$/.test(name))) {
     const source = await readFile(`assets/${file}`, "utf8");
     assert.ok(!/fetch\(['"`]\//.test(source));
   }

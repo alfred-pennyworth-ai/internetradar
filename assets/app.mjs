@@ -1,3 +1,4 @@
+import { showDataset } from "./presentation.mjs";
 import {
   normalizeTarget,
   inPrefix,
@@ -36,10 +37,10 @@ function color(rtt) {
   return rtt == null
     ? "#98adbf"
     : rtt < 50
-      ? "#69e0b2"
-      : rtt < 150
-        ? "#ffd37b"
-        : "#ff8d8d";
+      ? "var(--ds-chart-2)"
+      : rtt <= 150
+        ? "var(--ds-chart-5)"
+        : "var(--ds-chart-4)";
 }
 function resetTime(value) {
   return value && Number.isFinite(Number(value))
@@ -110,6 +111,7 @@ const datasets = await Promise.all(
   }),
 );
 for (const { name, data } of datasets) {
+  showDataset(name, data);
   const line = document.createElement("p");
   line.textContent = `${{ land: "Natural Earth", ix: "PeeringDB", cables: "OpenStreetMap cables" }[name]}: ${data ? `fetched ${data.fetchedAt} · ${data.items?.length ?? data.features.length} records` : "unavailable"}`;
   $("data-status").append(line);
@@ -347,14 +349,18 @@ async function render(data) {
         width: Math.max(2, 900 / hops.length),
         height: Math.max(1, (s.avg / max) * 100),
         fill: color(s.avg),
+        class: `latency-bar ds-series-${s.avg < 50 ? 2 : s.avg <= 150 ? 5 : 4}`,
       });
       bar.append(node("title", {}, `Hop ${h.number}: ${s.avg} ms`));
       $("chart").append(bar);
     }
     $("chart").append(
-      node("text", { x, y: 140, fill: "#98adbf", "font-size": 11 }, h.number),
+      node("text", { x, y: 140, class: "ds-axis", "font-size": 11 }, h.number),
     );
   }
+  $("ds-hops").textContent = String(hops.length);
+  $("ds-scale").textContent = format(max);
+  $("ds-located").textContent = String(hops.filter((h) => h.location).length);
   $("result-summary").textContent =
     `${data.target} · ${data.type.toUpperCase()} · ${hops.length} hops · ${hops.filter((h) => h.location).length} located · chart scale 0–${format(max)} ms · probe ${probe.city}, ${probe.country} · AS${probe.asn} ${probe.network}`;
   $("status").textContent =

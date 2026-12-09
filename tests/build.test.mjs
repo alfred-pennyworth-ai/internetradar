@@ -37,7 +37,7 @@ test('public builds support Pages and custom roots with portable local links', a
         assert.ok(source.includes('src="assets/analytics.js"'), file);
         for (const [,link] of source.matchAll(/(?:href|src)="([^"]+)"/g)) {
           if (/^(https?:|#|data\/)/.test(link)) continue;
-          assert.ok(builtFiles.includes(join(outputDir, link)), `${file}: ${link}`);
+          assert.ok(builtFiles.includes(join(outputDir, link.split(/[?#]/)[0])), `${file}: ${link}`);
         }
       }
     }

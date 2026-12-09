@@ -26,24 +26,30 @@
       name="twitter:description"
       content="Follow a real internet path across the world."
     />
+    <link rel="preload" href="assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="assets/ds.css" />
     <link rel="stylesheet" href="assets/style.css" />
+    <script src="assets/ds.js" defer></script>
     <script type="module" src="assets/app.mjs"></script>
   </head>
   <body>
-    <header>
-      <a class="brand" href="index.html"><span>◉</span> internetradar</a
-      ><a href="about.html">Sources & attribution ↗</a>
-    </header>
-    <main>
-      <section class="intro">
-        <p class="eyebrow">REAL PROBES · REAL PATHS</p>
+    <a class="ds-skip" href="#main">Skip to content</a>
+    <div class="ds-topbar">Overlay freshness: <span id="ds-freshness">Unavailable</span> · <a href="about.html#freshness">Sources</a></div>
+    <header class="ds-header"><div class="ds-container">
+      <a class="ds-brand" href="index.html">◉ internetradar</a>
+      <nav aria-label="Main navigation"><a href="index.html" aria-current="page">Explore the map</a><a href="about.html">Sources & attribution ↗</a></nav>
+    </div></header>
+    <main id="main" class="ds-container">
+      <section class="ds-hero">
+        <p class="ds-eyebrow">REAL PROBES · REAL PATHS</p>
         <h1>Where does your<br />internet go?</h1>
         <p>
           Follow a packet’s route from a city to a destination.<br />Every hop
           is a measurement. Every location is an estimate.
         </p>
+        <div class="ds-pill-row"><span class="ds-pill-stat">Exchange records <strong id="ds-ix">Unavailable</strong></span><span class="ds-pill-stat">Cable records <strong id="ds-cables">Unavailable</strong></span></div>
       </section>
-      <form id="trace">
+      <form id="trace" class="ds-card">
         <label
           >Destination<input
             id="target"
@@ -65,14 +71,14 @@
             <option>TCP</option>
             <option>UDP</option>
           </select></label
-        ><button id="run">Trace route ↗</button>
+        ><button id="run" class="ds-btn">Trace route ↗</button>
       </form>
-      <p id="probe-status" class="muted">Loading volunteer probe cities…</p>
+      <p id="probe-status" class="muted ds-muted">Loading volunteer probe cities…</p>
       <p id="status" role="status" aria-live="polite">
         Ready to trace. Choose a destination and a starting city.
       </p>
-      <p id="quota" class="muted"></p>
-      <section class="map-panel" aria-label="World hop map">
+      <p id="quota" class="muted ds-muted"></p>
+      <section class="map-panel ds-section--dark" aria-label="World hop map">
         <div class="map-toolbar">
           <span>LIVE PATH EXPLORER</span
           ><label
@@ -89,35 +95,40 @@
           role="group"
           aria-label="World map with measured hop locations"
         >
-          <g id="grid"></g>
+          <g id="grid" class="ds-grid"></g>
           <g id="land"></g>
           <g id="cables"></g>
           <g id="exchanges"></g>
           <g id="route"></g>
         </svg>
+        <p class="map-summary">Located hops in this measurement <strong id="ds-located">Unavailable</strong></p>
         <div class="legend">
           <span>● &lt; 50 ms</span><span>● 50–150 ms</span
           ><span>● &gt; 150 ms</span
           ><span>Unknown locations stay in the table</span>
         </div>
       </section>
-      <p class="muted">
+      <p class="muted ds-muted">
         Cable lines show incomplete, community-mapped OSM coverage. An adjacent
         cable or exchange does not prove traffic used it. Paths bridge only
         consecutive located hops.
       </p>
-      <div id="data-status" class="muted"></div>
-      <section>
+      <div id="data-status" class="muted ds-muted"></div>
+      <section class="results">
         <h2>Latency along the route</h2>
+        <div class="ds-stats route-stats">
+          <div class="ds-stat"><strong id="ds-hops" class="ds-stat__value">Unavailable</strong><span class="ds-stat__label">Hops in this measurement</span></div>
+          <div class="ds-stat"><strong id="ds-scale" class="ds-stat__value">Unavailable</strong><span class="ds-stat__label">Chart upper bound · ms</span></div>
+        </div>
         <svg
-          id="chart"
+          id="chart" class="ds-chart"
           viewBox="0 0 1000 150"
           role="img"
           aria-label="Average round trip latency by hop"
         ></svg>
-        <p id="result-summary" class="muted">No measurement yet.</p>
-        <div class="table-wrap">
-          <table>
+        <p id="result-summary" class="muted ds-muted">No measurement yet.</p>
+        <div class="table-wrap ds-table-wrap">
+          <table class="ds-table">
             <thead>
               <tr>
                 <th>Hop</th>
@@ -132,7 +143,7 @@
           </table>
         </div>
       </section>
-      <section class="caveats">
+      <section class="caveats ds-notice">
         <h2>How this works</h2>
         <p>
           Your browser asks a volunteer-hosted Globalping probe to run MTR with
@@ -149,6 +160,6 @@
         <p><a href="about.html">Sources, licences, privacy and method →</a></p>
       </section>
     </main>
-    <footer>internetradar · A small window into a very big network.</footer>
+    <footer class="ds-footer"><div class="ds-container"><p>internetradar · A small window into a very big network.</p><p>Measurements: Globalping · Geolocation: RIPE IPmap · Exchanges: PeeringDB · © OpenStreetMap contributors · Land: Natural Earth.</p><a href="about.html">Sources, licences, privacy and method</a> · <a href="index.html">Explore a route →</a></div></footer>
   </body>
 </html>
