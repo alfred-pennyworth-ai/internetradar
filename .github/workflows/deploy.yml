@@ -1,0 +1,75 @@
+name: Refresh data and deploy Pages
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "25 4 3 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+env:
+  SITE_URL: ${{ vars.SITE_URL || 'https://alfred-pennyworth-ai.github.io/internetradar/' }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Refresh and test data
+        id: refresh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          refresh() {
+            if [ ! -f data/land.json ]; then node scripts/fetch-land.mjs || return 1; fi
+            if [ "$EVENT_NAME" != push ] || [ ! -f data/ix.json ]; then node scripts/fetch-peeringdb.mjs || return 1; fi
+            if [ "$EVENT_NAME" != push ] || [ ! -f data/cables.json ]; then node scripts/fetch-cables.mjs || return 1; fi
+          }
+          if refresh && node --test tests/*.test.mjs; then
+            echo "persist=true" >> "$GITHUB_OUTPUT"
+          else
+            if git ls-files --error-unmatch data/ > /dev/null 2>&1; then
+              git checkout -- data/
+            fi
+            for file in data/land.json data/ix.json data/cables.json; do
+              if ! git ls-files --error-unmatch "$file" > /dev/null 2>&1; then rm -f "$file"; fi
+            done
+            echo "persist=false" >> "$GITHUB_OUTPUT"
+            echo "Refresh or tests failed; testing previously committed data before deployment."
+            node --test tests/*.test.mjs
+          fi
+      - name: Persist generated data
+        if: steps.refresh.outputs.persist == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for file in data/land.json data/ix.json data/cables.json; do
+            if [ -f "$file" ]; then git add -f "$file"; fi
+          done
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh public map datasets'
+            git push
+          fi
+      - run: node scripts/build.mjs
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          include-hidden-files: true
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

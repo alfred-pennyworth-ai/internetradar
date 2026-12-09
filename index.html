@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script src="assets/analytics.js"></script>
+    <title>internetradar — follow the internet</title>
+    <meta
+      name="description"
+      content="Trace a real internet path from a volunteer probe. Explore hops, latency, internet exchanges and community-mapped cables."
+    />
+    <meta property="og:title" content="internetradar" />
+    <meta
+      property="og:description"
+      content="Follow a real internet path across the world."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="%%SITE_URL%%"
+    />
+    <meta property="og:site_name" content="internetradar" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="internetradar" />
+    <meta
+      name="twitter:description"
+      content="Follow a real internet path across the world."
+    />
+    <link rel="stylesheet" href="assets/style.css" />
+    <script type="module" src="assets/app.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html"><span>◉</span> internetradar</a
+      ><a href="about.html">Sources & attribution ↗</a>
+    </header>
+    <main>
+      <section class="intro">
+        <p class="eyebrow">REAL PROBES · REAL PATHS</p>
+        <h1>Where does your<br />internet go?</h1>
+        <p>
+          Follow a packet’s route from a city to a destination.<br />Every hop
+          is a measurement. Every location is an estimate.
+        </p>
+      </section>
+      <form id="trace">
+        <label
+          >Destination<input
+            id="target"
+            name="target"
+            value="example.com"
+            required
+            autocomplete="off"
+            placeholder="Domain or IP address" /></label
+        ><label
+          >Probe city / magic location<input
+            id="from"
+            name="from"
+            list="cities"
+            value="London"
+            required /><datalist id="cities"></datalist></label
+        ><label
+          >Protocol<select id="proto" name="proto">
+            <option>ICMP</option>
+            <option>TCP</option>
+            <option>UDP</option>
+          </select></label
+        ><button id="run">Trace route ↗</button>
+      </form>
+      <p id="probe-status" class="muted">Loading volunteer probe cities…</p>
+      <p id="status" role="status" aria-live="polite">
+        Ready to trace. Choose a destination and a starting city.
+      </p>
+      <p id="quota" class="muted"></p>
+      <section class="map-panel" aria-label="World hop map">
+        <div class="map-toolbar">
+          <span>LIVE PATH EXPLORER</span
+          ><label
+            ><input type="checkbox" id="ix-toggle" checked /> Internet
+            exchanges</label
+          ><label
+            ><input type="checkbox" id="cable-toggle" checked /> OSM
+            cables</label
+          >
+        </div>
+        <svg
+          id="map"
+          viewBox="0 0 1000 500"
+          role="group"
+          aria-label="World map with measured hop locations"
+        >
+          <g id="grid"></g>
+          <g id="land"></g>
+          <g id="cables"></g>
+          <g id="exchanges"></g>
+          <g id="route"></g>
+        </svg>
+        <div class="legend">
+          <span>● &lt; 50 ms</span><span>● 50–150 ms</span
+          ><span>● &gt; 150 ms</span
+          ><span>Unknown locations stay in the table</span>
+        </div>
+      </section>
+      <p class="muted">
+        Cable lines show incomplete, community-mapped OSM coverage. An adjacent
+        cable or exchange does not prove traffic used it. Paths bridge only
+        consecutive located hops.
+      </p>
+      <div id="data-status" class="muted"></div>
+      <section>
+        <h2>Latency along the route</h2>
+        <svg
+          id="chart"
+          viewBox="0 0 1000 150"
+          role="img"
+          aria-label="Average round trip latency by hop"
+        ></svg>
+        <p id="result-summary" class="muted">No measurement yet.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hop</th>
+                <th>IP / reverse DNS</th>
+                <th>ASN / network</th>
+                <th>Location / IXP</th>
+                <th>Avg / min / max ms</th>
+                <th>Loss</th>
+              </tr>
+            </thead>
+            <tbody id="hops"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="caveats">
+        <h2>How this works</h2>
+        <p>
+          Your browser asks a volunteer-hosted Globalping probe to run MTR with
+          three packets per hop. RTT is round-trip time, not one-way latency.
+          ICMP rate limiting, asymmetric paths and MPLS can hide hops or distort
+          loss. An unanswered intermediate router does not establish end-to-end
+          packet loss.
+        </p>
+        <p>
+          RIPE IPmap geolocation is an estimate; unknown locations are never
+          guessed. Exchange prefix matches identify an IXP address, not proof of
+          a particular facility. No TeleGeography data is used.
+        </p>
+        <p><a href="about.html">Sources, licences, privacy and method →</a></p>
+      </section>
+    </main>
+    <footer>internetradar · A small window into a very big network.</footer>
+  </body>
+</html>
