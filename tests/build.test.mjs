@@ -16,6 +16,9 @@ test('public builds support Pages and custom roots with portable local links', a
   for (const site of [undefined, 'https://example.org/']) {
     const env = {...process.env};
     delete env.SITE_URL;
+    delete env.DEPLOY_ENV;
+    delete env.FEEDBACK;
+    env.PROD_URL = site || 'https://production.example/';
     if (site) env.SITE_URL = site;
     execFileSync(process.execPath, ['scripts/build.mjs', outputDir], {env});
     const html = await readFile(join(outputDir, 'index.html'), 'utf8');

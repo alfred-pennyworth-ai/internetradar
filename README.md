@@ -38,6 +38,15 @@ Tests cover target normalization, IPv4/IPv6 prefix membership, reserved addresse
 
 The workflow restores committed data if a refresh or test fails, and deploys that last good snapshot without persisting failed updates.
 
-`SITE_URL` is the one absolute URL setting. The build defaults to the Pages URL; run `SITE_URL=https://example.org/ node scripts/build.mjs` for a custom domain. Set the repository Actions variable `SITE_URL` to the full URL (including a trailing slash), configure the Pages custom domain and DNS, and add a `CNAME` file containing that domain. Assets and page links stay relative. The 404 page uses the built site URL as its base so nested missing paths still load assets. The build copies CNAME when present.
+## Deployments
+
+Preview: https://alfred-pennyworth-ai.github.io/internetradar/ (noindex, canonical to production, feedback enabled).
+Production: https://alfred-pennyworth-ai.github.io/internetradar-prod/ (indexable, self-canonical, feedback disabled).
+
+The workflow builds both outputs after refresh/persistence/tests. `DEPLOY_ENV` accepts `preview` (default) or `prod`; `FEEDBACK` accepts `1` or `0`, defaulting on for preview and off for prod. `SITE_URL` sets the build's public URL; `PROD_URL` sets the preview canonical destination (default production URL above). Use full URLs with a trailing slash. `GITHUB_SHA`, when present, supplies the build commit metadata.
+
+Actions variables `vars.SITE_URL` and `vars.PROD_SITE_URL` override preview and production URLs. The source repository secret `PROD_DEPLOY_KEY` must hold a deploy key with write access to `alfred-pennyworth-ai/internetradar-prod`. After preview deploys, the workflow publishes production files to that repository's `site/` and installs `deploy/prod-pages.yml` as its Pages workflow, preserving its README. Monthly refreshes update both deployments.
+
+CNAME is generated only for production with a custom domain host; preview and github.io builds have none. Configure production Pages and DNS separately when adopting a custom domain. Local assets and page links remain relative.
 
 Every page loads the official PostHog web loader from `assets/analytics.js`, with autocapture and pageviews enabled and person profiles limited to identified users. Analytics blocking does not affect the map.
